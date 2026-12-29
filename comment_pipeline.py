@@ -5,12 +5,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 from process_runner import check_cancel, stream_process
 from datetime import datetime
 from pathlib import Path
 
+# 取得側の Python で動かす中継スクリプト。EXE版では、同梱の部品を取得側が読み込まないよう専用フォルダに置く。
+BRIDGE = Path(sys._MEIPASS) / 'bridge' / 'download_bridge.py' if getattr(sys, 'frozen', False) else Path(__file__).with_name('download_bridge.py')
 VIDEO_EXTENSIONS = {'.mp4', '.mkv', '.ts', '.avi', '.mov', '.wmv', '.m2ts', '.webm'}
 
 
@@ -197,8 +200,8 @@ def similarity(a, b):
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
-# 照合の結果の種類。'exact' と 'folder' はそのまま保存対象、それ以外は確認が必要。
-CONFIRMED_KINDS = ('exact', 'folder', 'manual')
+# 照合の結果の種類。CONFIRMED_KINDS はそのまま保存対象、それ以外は確認が必要。
+CONFIRMED_KINDS = ('exact', 'folder', 'manual', 'loaded', 'id')
 
 
 def match_video(title, index):
@@ -263,7 +266,7 @@ def download_comments(video_id, settings, folder, log, cancel=None, progress=Non
     if not uv:
         raise ValueError('uvが見つかりません。コメント取得に成功したときと同じ環境で起動してください。')
     command = [uv, 'run', '--no-project', '--python', '3.11', '--with-requirements', str(requirements),
-               'python', '-u', str(Path(__file__).with_name('download_bridge.py')), str(script), '--skip-media', '--download-comments',
+               'python', '-u', str(BRIDGE), str(script), '--skip-media', '--download-comments',
                '--cookies-from-browser', 'firefox']
     count = int(settings['max_comments'])
     command += ['--all-comments'] if count == 0 else ['--comments-limit', str(count)]
